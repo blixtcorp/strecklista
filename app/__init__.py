@@ -3,6 +3,8 @@ from .models import db
 
 from .routers.main import main
 from .routers.auth import auth
+from .routers.api import api
+from .routers.admin import admin
 
 def create_app():
     app = Flask(__name__)
@@ -12,6 +14,8 @@ def create_app():
 
     app.register_blueprint(main)
     app.register_blueprint(auth)
+    app.register_blueprint(api, url_prefix="/api")
+    app.register_blueprint(admin, url_prefix="/admin")
 
     db.init_app(app)
 
