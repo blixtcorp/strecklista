@@ -23,13 +23,18 @@ def purchase_item(user_id, item_id):
 
         transaction = Transaction(
             user_id=user.id,
-            item_id=item.id
+            item_id=item.id,
+            price_at_purchase = item.price
         )
 
         db.session.add(transaction)
         db.session.commit()
 
-        return True, "Purchase successful"
+        return True, {
+            "message": "Purchase successful",
+            "new_balance": user.balance,
+            "remaining_stock": item.stock
+        }
 
     except:
         db.session.rollback()
