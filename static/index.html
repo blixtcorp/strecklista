@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>XtraPipex strecklista</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-8">
+    <div class="max-w-4xl mx-auto">
+        <header class="flex justify-between items-center mb-8">
+            <h1 class="text-3xl font-bold text-gray-800">strecka då horunge</h1>
+            <div id="user-info" class="bg-white p-4 rounded shadow border">
+                <p class="font-semibold text-gray-600">User: <span id="user-name" class="text-blue-600">Login first</span></p>
+                <p class="font-bold text-2xl text-green-600">$<span id="user-balance">0.00</span></p>
+            </div>
+        </header>
+
+        <!-- Login / Create User -->
+        <section id="login-section" class="mb-8 bg-white p-6 rounded shadow">
+            <h2 class="text-xl font-semibold mb-4">vem er do?</h2>
+            <div class="flex gap-4">
+                <input id="user-id-input" type="number" placeholder="Enter User ID" class="border p-2 rounded w-full">
+                <button onclick="login()" class="bg-blue-500 text-white px-6 py-2 rounded hover:bg-blue-600">Login</button>
+            </div>
+        </section>
+
+        <!-- Snack Inventory -->
+        <h2 class="text-xl font-semibold mb-4">vad huset har att erbjuda</h2>
+        <div id="snack-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <!-- Snacks will be injected here -->
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "http://127.0.0.1:8000";
+        let currentUserId = null;
+
+        async function login() {
+            const userId = document.getElementById('user-id-input').value;
+            try {
+                const response = await fetch(`${API_URL}/users/${userId}`);
+                if (!response.ok) throw new Error("User not found");
+                const user = await response.json();
+                
+                currentUserId = user.id;
+                document.getElementById('user-name').innerText = user.name;
+                document.getElementById('user-balance').innerText = user.balance.toFixed(2);
+                document.getElementById('login-section').classList.add('hidden');
+                loadItems();
+            } catch (err) {
+                alert(err.message);
+            }
+        }
+
+        async function loadItems() {
+            const response = await fetch(`${API_URL}/items/`);
+            const items = await response.json();
+            const grid = document.getElementById('snack-grid');
+            grid.innerHTML = '';
+
+            items.forEach(item => {
+                const card = document.createElement('div');
+                card.className = "bg-white p-6 rounded shadow border flex flex-col justify-between";
+                card.innerHTML = `
+                    <div>
+                        <h3 class="text-lg font-bold">${item.name}</h3>
+                        <p class="text-gray-500">$${item.price.toFixed(2)}</p>
+                        <p class="text-sm ${item.stock > 0 ? 'text-green-500' : 'text-red-500'}">Stock: ${item.stock}</p>
+                    </div>
+                    <button 
+                        onclick="buyItem(${item.id})"
+                        class="mt-4 w-full bg-orange-500 text-white py-2 rounded hover:bg-orange-600 disabled:bg-gray-300"
+                        ${item.stock <= 0 ? 'disabled' : ''}>
+                        Purchase
+                    </button>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        async function buyItem(itemId) {
+            if (!currentUserId) return alert("Please login first");
+            
+            try {
+                const response = await fetch(`${API_URL}/purchase/`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_id: currentUserId, item_id: itemId })
+                });
+                
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.detail || "Purchase failed");
+                
+                alert(data.message);
+                login(); // Refresh user balance
+                loadItems(); // Refresh stock
+            } catch (err) {
+                alert(err.message);
+            }
+        }
+    </script>
+</body>
+</html>
